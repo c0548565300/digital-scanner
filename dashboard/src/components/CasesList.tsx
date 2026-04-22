@@ -16,6 +16,8 @@ import { fetchPendingCases } from '../services/supabaseClient';
 
 const brandRed = '#ff325c';
 const brandBlue = '#5e3bff';
+// הגדרת פונט מודרני וחדשני
+const modernFont = '"Rubik", "Heebo", "Assistant", sans-serif'; 
 
 // --- אנימציות ---
 const fadeSlideUp = keyframes`
@@ -28,16 +30,17 @@ const EnterpriseCard = styled(Card)(({ theme }) => ({
     borderRadius: '24px',
     padding: '24px',
     background: '#ffffff',
-    border: `1px solid rgba(255, 50, 92, 0.08)`, // שימוש באדום המותאם
+    border: `1px solid rgba(255, 50, 92, 0.08)`, 
     boxShadow: '0 10px 30px rgba(0, 0, 0, 0.04)',
     transition: 'all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1)',
     display: 'flex',
     flexDirection: 'column',
     gap: '16px',
     overflow: 'hidden',
+    fontFamily: modernFont,
     '&:hover': {
         transform: 'translateY(-6px)',
-        boxShadow: `0 20px 40px rgba(255, 50, 92, 0.12)`, // צללית בצבע המותאם
+        boxShadow: `0 20px 40px rgba(255, 50, 92, 0.12)`, 
         borderColor: `rgba(255, 50, 92, 0.3)`,
     },
     '&::before': {
@@ -47,8 +50,9 @@ const EnterpriseCard = styled(Card)(({ theme }) => ({
         left: 0,
         right: 0,
         height: '4px',
-        background: 'linear-gradient(90deg, #424242 0%, #757575 100%)', // <--- הפקודה שהשתנתה
-        opacity: 0.8,
+        // החזרת הפס לצבע הוורוד-אדום המקורי
+        background: `linear-gradient(90deg, ${brandRed} 0%, #ff7a98 100%)`, 
+        opacity: 0.9,
     }
 }));
 
@@ -96,7 +100,7 @@ export const CasesList: React.FC = () => {
         const riskMap = {
             green: { label: 'סיכון נמוך', color: '#2e7d32', bgcolor: 'rgba(46, 125, 50, 0.1)' },
             yellow: { label: 'בדיקה נדרשת', color: '#ed6c02', bgcolor: 'rgba(237, 108, 2, 0.1)' },
-            red: { label: 'סיכון גבוה', color: brandRed, bgcolor: `rgba(255, 50, 92, 0.15)` }, // עדכון האדום
+            red: { label: 'סיכון גבוה', color: brandRed, bgcolor: `rgba(255, 50, 92, 0.15)` },
         };
         const config = riskMap[level || 'yellow'] || riskMap.yellow;
 
@@ -105,6 +109,7 @@ export const CasesList: React.FC = () => {
                 label={config.label}
                 size="small"
                 sx={{ 
+                    fontFamily: modernFont,
                     fontWeight: 800, 
                     borderRadius: '8px', 
                     px: 1.5,
@@ -126,25 +131,25 @@ export const CasesList: React.FC = () => {
     }
 
     if (error) return (
-        <Alert severity="error" sx={{ borderRadius: 4, mb: 4, boxShadow: `0 8px 24px rgba(255, 50, 92, 0.15)` }}>
+        <Alert severity="error" sx={{ fontFamily: modernFont, borderRadius: 4, mb: 4, boxShadow: `0 8px 24px rgba(255, 50, 92, 0.15)` }}>
             {error}
         </Alert>
     );
 
     return (
-        <Box sx={{ px: { xs: 2, md: 6 }, py: 6, maxWidth: '1600px', margin: '0 auto', bgcolor: '#fcfcfc', minHeight: '100vh' }}>
+        <Box sx={{ px: { xs: 2, md: 6 }, py: 6, maxWidth: '1600px', margin: '0 auto', bgcolor: '#fcfcfc', minHeight: '100vh', fontFamily: modernFont }}>
             
             {/* --- אזור הכותרת --- */}
             <Box sx={{ mb: 8, textAlign: 'center', position: 'relative' }}>
-                {/* המילה DASHBOARD ברקע עם הצבע הכחול החדש */}
+                {/* המילה DASHBOARD כהה וברורה יותר */}
                 <Typography 
                     variant="h1" 
                     sx={{ 
+                        fontFamily: modernFont,
                         fontSize: { xs: '3rem', md: '6rem', lg: '8rem' },
                         fontWeight: 900, 
                         letterSpacing: '0.05em',
-                        // גרדיאנט שקוף מעט בצבע #5e3bff
-                        background: `linear-gradient(180deg, rgba(94, 59, 255, 0.15) 0%, rgba(94, 59, 255, 0) 100%)`,
+                        background: `linear-gradient(180deg, rgba(94, 59, 255, 0.35) 0%, rgba(94, 59, 255, 0.02) 100%)`, // שינוי לאחוז כהה יותר
                         WebkitBackgroundClip: 'text',
                         WebkitTextFillColor: 'transparent',
                         textTransform: 'uppercase',
@@ -156,19 +161,19 @@ export const CasesList: React.FC = () => {
                 </Typography>
                 
                 <Box sx={{ transform: 'translateY(-30%)' }}>
-                    <Typography variant="h4" sx={{ fontWeight: 800, color: '#1a1a1a', mb: 1 }}>
+                    <Typography variant="h4" sx={{ fontFamily: modernFont, fontWeight: 800, color: '#1a1a1a', mb: 1 }}>
                         מערכת חיתום
                     </Typography>
                     
-                    {/* תיקון בעיית הכיווניות (RTL) על ידי חלוקה ל-Flexbox במקום מחרוזת אחת */}
                     <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1.5, color: '#78909c' }}>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>
-                            זיהוי וניתוח סיכונים מבוסס AI
+                        {/* הוסר הביטוי באנגלית, שונה לעברית מלאה */}
+                        <Typography variant="subtitle1" sx={{ fontFamily: modernFont, fontWeight: 500 }}>
+                            זיהוי וניתוח סיכונים אוטומטי
                         </Typography>
-                        <Typography variant="subtitle1" sx={{ color: '#cfd8dc' }}>
+                        <Typography variant="subtitle1" sx={{ fontFamily: modernFont, color: '#cfd8dc' }}>
                             •
                         </Typography>
-                        <Typography variant="subtitle1" sx={{ fontWeight: 500, direction: 'rtl' }}>
+                        <Typography variant="subtitle1" sx={{ fontFamily: modernFont, fontWeight: 500, direction: 'rtl' }}>
                             {cases.length} תיקים פתוחים
                         </Typography>
                     </Box>
@@ -178,7 +183,7 @@ export const CasesList: React.FC = () => {
             {/* --- אזור הכרטיסיות --- */}
             {cases.length === 0 ? (
                 <Box sx={{ textAlign: 'center', py: 10 }}>
-                    <Typography variant="h5" sx={{ color: '#90a4ae', fontWeight: 600 }}>
+                    <Typography variant="h5" sx={{ fontFamily: modernFont, color: '#90a4ae', fontWeight: 600 }}>
                         אין תיקים הממתינים לטיפול כרגע. עבודה מצוינת!
                     </Typography>
                 </Box>
@@ -203,10 +208,10 @@ export const CasesList: React.FC = () => {
                                         <PersonOutlineIcon />
                                     </Avatar>
                                     <Box>
-                                        <Typography sx={{ fontWeight: 800, fontSize: '1.15rem', color: '#101828' }}>
+                                        <Typography sx={{ fontFamily: modernFont, fontWeight: 800, fontSize: '1.15rem', color: '#101828' }}>
                                             {`${caseItem.customer_payload?.personal_details?.first_name || 'לקוח'} ${caseItem.customer_payload?.personal_details?.last_name || 'לא ידוע'}`}
                                         </Typography>
-                                        <Typography sx={{ fontSize: '0.85rem', color: '#667085', fontWeight: 600 }}>
+                                        <Typography sx={{ fontFamily: modernFont, fontSize: '0.85rem', color: '#667085', fontWeight: 600 }}>
                                             תיק #{caseItem.id.substring(0, 8)}
                                         </Typography>
                                     </Box>
@@ -219,14 +224,14 @@ export const CasesList: React.FC = () => {
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, flexGrow: 1 }}>
                                 <InfoRow>
                                     <BadgeOutlinedIcon fontSize="small" sx={{ color: '#98a2b3' }} />
-                                    <Typography sx={{ fontSize: '0.95rem', fontWeight: 500 }}>
+                                    <Typography sx={{ fontFamily: modernFont, fontSize: '0.95rem', fontWeight: 500 }}>
                                         ת"ז: <span style={{ color: '#344054', fontWeight: 700 }}>{caseItem.customer_payload?.personal_details?.id_number || '---'}</span>
                                     </Typography>
                                 </InfoRow>
                                 
                                 <InfoRow>
                                     <CalendarTodayOutlinedIcon fontSize="small" sx={{ color: '#98a2b3' }} />
-                                    <Typography sx={{ fontSize: '0.95rem', fontWeight: 500 }}>
+                                    <Typography sx={{ fontFamily: modernFont, fontSize: '0.95rem', fontWeight: 500 }}>
                                         נפתח ב: <span style={{ color: '#344054', fontWeight: 700 }}>
                                             {caseItem.created_at
                                                 ? new Date(caseItem.created_at).toLocaleDateString('he-IL', { hour: '2-digit', minute: '2-digit' })
@@ -241,6 +246,7 @@ export const CasesList: React.FC = () => {
                                 variant="contained"
                                 startIcon={<VisibilityIcon />}
                                 sx={{ 
+                                    fontFamily: modernFont,
                                     mt: 'auto',
                                     borderRadius: '12px',
                                     py: 1.2,

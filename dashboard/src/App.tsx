@@ -1,5 +1,5 @@
 import { ThemeProvider } from '@mui/material/styles';
-import { CssBaseline, Container, Box, AppBar, Toolbar, Typography } from '@mui/material';
+import { CssBaseline, Container, Box, AppBar, Toolbar } from '@mui/material';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { appTheme } from './theme/theme';
 import { CasesList } from './components/CasesList';
@@ -41,11 +41,7 @@ function App() {
                     sx={{ height: 45, objectFit: 'contain' }} 
                   />
                 </Box>
-                
-                {/* צד שמאל: כותרת המערכת */}
-                <Typography variant="subtitle1" color="secondary" sx={{ fontWeight: 'bold', letterSpacing: 1 }}>
-                  DIGITAL UNDERWRITING AI
-                </Typography>
+           
               </Toolbar>
             </AppBar>
 
