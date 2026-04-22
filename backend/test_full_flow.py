@@ -1,7 +1,7 @@
 import requests
 import json
 import os
-
+import time  # <-- הוספנו את זה
 BASE_URL = "http://localhost:8000"
 
 IMAGES_TO_UPLOAD = {
@@ -47,8 +47,8 @@ def run_full_test():
         "personal_details": {
             "insurance_start_date": "2024-06-01",
             "owner_title": "בעל הבית",
-            "first_name": "טסט",
-            "last_name": "יוקרה",
+            "first_name": " -1לא נטפרי  ",
+            "last_name": "אחרי שינוי מודל",
             "id_number": "987654321",
             "email": "t@example.com"
         },
@@ -70,15 +70,15 @@ def run_full_test():
     case_id = response.json().get("case_id")
     print(f"✅ תיק נוצר בהצלחה! ID: {case_id}\n")
 
-    # --- שלב 2: סריקת כל התמונות בלולאה ---
+# --- שלב 2: סריקת כל התמונות בלולאה (גרסת הפרודקשן המהירה!) ---
     for category, filename in IMAGES_TO_UPLOAD.items():
         if not os.path.exists(filename):
             print(f"⚠️ מדלג על '{category}': הקובץ {filename} לא נמצא בתיקייה.\n")
             continue
             
         print(f"📸 מעלה תמונה לניתוח: {category} ({filename})...")
+        
         with open(filename, "rb") as img:
-            # שימוש בטאפל כדי לשלוח את סוג הקובץ במפורש למנוע שגיאות 500
             files_payload = {"image": (filename, img, "image/png")}
             data_payload = {
                 "case_id": case_id, 
@@ -88,14 +88,15 @@ def run_full_test():
             
             res_image = requests.post(f"{BASE_URL}/analyze-image", data=data_payload, files=files_payload)
             
-            if res_image.status_code != 200:
-                print(f"❌ שגיאה מהשרת בניתוח {category} (סטטוס {res_image.status_code}): {res_image.text}\n")
+            if res_image.status_code == 200:
+                print(f"✅ תוצאת AI ל-{category}:")
+                print(json.dumps(res_image.json().get('message'), ensure_ascii=False))
+                print("-" * 50 + "\n")
+            else:
+                print(f"❌ שגיאה מהשרת ({res_image.status_code}): {res_image.text}\n")
                 continue
-                
-            print(f"✅ תוצאת AI ל-{category}:")
-            print(json.dumps(res_image.json().get('message'), ensure_ascii=False))
-            print("-" * 50 + "\n")
 
+    # --- שלב 3: סיכום התיק ---
     print("⚖️ מפעיל את סוכן החיתום המסכם...")
     final_res = requests.post(f"{BASE_URL}/finalize-case", data={"case_id": case_id})
     

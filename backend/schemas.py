@@ -26,7 +26,7 @@ class SurveyAnalysisResult(BaseModel):
     summary: str = Field(description="סיכום מילולי קצר של ממצאי הניתוח עבור החתם/מנהל")
 
 class UnderwritingDecision(BaseModel):
-    fact_checking_reasoning: str = Field(description="חובה להתחיל כאן: פרט אך ורק את העובדות שעולות מדוח הסריקה לעומת הצהרת הלקוח. ציין במפורש מה מופיע ומה לא מופיע. אל תסיק מסקנות, רק עובדות.")
+    fact_checking_reasoning: str = Field(description="חובה להתחיל כאן: פרט אך ורק את העובדות שעולות מדוח הסריקה לעומת הצהרת הלקוח. **כתוב בקיצור ובתמציתיות (עד 4 משפטים מקסימום).** אל תסיק מסקנות, רק עובדות.")
     final_risk_level: Literal["green", "yellow", "red"] = Field(description="צבע הרמזור הסופי של התיק. ירוק: תקין לגמרי. צהוב: פערים קלים. אדום: פער משמעותי, הונאה, או סיכון גבוה.")
     has_coverage_gap: bool = Field(description="True אם באחת התמונות זוהה נכס (כמו פרגולה/בריכה) שלא מופיע בהצהרת הלקוח, מה שיוצר מצב של תת-ביטוח.")
     underwriter_summary: str = Field(description="סיכום מנהלים קצר ותמציתי (עד 3 משפטים) המנמק את צבע הרמזור ואת הפערים שנמצאו.")

@@ -1,11 +1,11 @@
 import React, { useState, useRef, useCallback } from 'react';
 import Webcam from 'react-webcam';
-import { Box, Button, Typography, LinearProgress, CircularProgress, Paper, Alert } from '@mui/material';
+import { Box, Button, Typography, CircularProgress, Paper, Alert } from '@mui/material';
 import PhotoCameraIcon from '@mui/icons-material/PhotoCamera';
 import PhotoLibraryIcon from '@mui/icons-material/PhotoLibrary';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ReplayIcon from '@mui/icons-material/Replay';
-import {type RoomCategory } from '../../types/types';
+import { type RoomCategory } from '../../types/types';
 import { apiClient } from '../../api/apiClient';
 import InfoIcon from '@mui/icons-material/Info';
 
@@ -14,6 +14,10 @@ interface StoryCameraProps {
   requiredRooms: RoomCategory[];
   onFinishAllRooms: () => void;
 }
+
+// צבע ורוד דומיננטי לפרויקט
+const PROJECT_PINK = '#ff325c';
+
 const ROOM_INSTRUCTIONS: Record<RoomCategory, string> = {
   "סלון": "דאג לצלם את כל חלל הסלון מזווית רחבה. הדלק תאורה כדי שהתמונה תהיה חדה.",
   "מטבח": "צלם את ארונות המטבח, השיש ומוצרי החשמל. ודא שתאורת החדר דולקת.",
@@ -26,6 +30,7 @@ const ROOM_INSTRUCTIONS: Record<RoomCategory, string> = {
   "צילום הדירה מבחוץ": "עמוד במרחק שיאפשר לראות את כל חזית המבנה.",
   "כניסה לבניין": "צלם את לובי הכניסה, דלתות הבניין ואזור תיבות הדואר."
 };
+
 const dataURLtoFile = (dataurl: string, filename: string): File => {
   const arr = dataurl.split(',');
   const mime = arr[0].match(/:(.*?);/)?.[1] || 'image/jpeg';
@@ -43,12 +48,12 @@ export const StoryCamera: React.FC<StoryCameraProps> = ({ caseId, requiredRooms,
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  
+ 
   const webcamRef = useRef<Webcam>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const currentRoomName = requiredRooms[currentRoomIndex];
-  const progressPercentage = (currentRoomIndex / requiredRooms.length) * 100;
+  const progressPercentage = ((currentRoomIndex + 1) / requiredRooms.length) * 100;
 
   const capture = useCallback(() => {
     setErrorMessage(null);
@@ -80,14 +85,11 @@ export const StoryCamera: React.FC<StoryCameraProps> = ({ caseId, requiredRooms,
 
   const handleApproveAndUpload = async () => {
     if (!capturedImage) return;
-    
     setIsUploading(true);
     setErrorMessage(null);
-    
     try {
       const imageFile = dataURLtoFile(capturedImage, `room_${currentRoomIndex}.jpg`);
       const response = await apiClient.analyzeImage(caseId, currentRoomName, imageFile);
-      
       if (response.status === 'success') {
         if (currentRoomIndex + 1 < requiredRooms.length) {
           setCurrentRoomIndex((prev) => prev + 1);
@@ -99,18 +101,15 @@ export const StoryCamera: React.FC<StoryCameraProps> = ({ caseId, requiredRooms,
         setErrorMessage(response.message || "שגיאה בניתוח התמונה.");
       }
     } catch (error: any) {
-      console.error("Upload failed", error);
-      setErrorMessage("אופס, משהו השתבש בהעלאת התמונה. ודא שהשרת פועל.");
+      setErrorMessage("אופס, משהו השתבש בהעלאת התמונה.");
     } finally {
       setIsUploading(false);
     }
   };
 
-  // --- עיצוב כפתורים רספונסיבי ---
   const buttonStyle = {
     borderRadius: 50,
-    // גודל משתנה לפי גודל המסך (מובייל מול מחשב)
-    py: { xs: 1.5, md: 2 }, 
+    py: { xs: 1.5, md: 2 },
     px: { xs: 3, md: 5 },
     fontSize: { xs: '1rem', md: '1.2rem' },
     fontWeight: 'bold',
@@ -118,61 +117,70 @@ export const StoryCamera: React.FC<StoryCameraProps> = ({ caseId, requiredRooms,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 1.5,
-    width: { xs: '100%', sm: 'auto' }, // במובייל הכפתור על כל הרוחב, במחשב נשאר בגודל טבעי
-    '& .MuiButton-startIcon': { margin: 0 }
+    width: { xs: '100%', sm: 'auto' },
+    textTransform: 'none'
   };
 
   return (
-    <Box sx={{ width: '100%', height: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
-      
-      {/* סרגל התקדמות והוראות (דומיננטי) */}
-      <Box sx={{ 
-        p: { xs: 2, md: 3 }, 
-        bgcolor: '#5d3bff', // כחול כהה של המותג
-        color: 'white',
-        boxShadow: 3, 
-        zIndex: 10,
-        borderRadius: { xs: '0 0 24px 24px', md: '0' } // פינות מעוגלות כמו באפליקציות נייטיב
+    <Box sx={{ width: '100%', minHeight: '100vh', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
+     
+      {/* Header מעוצב מחדש - ללא כחול, עם סרגל התקדמות עגול במרכז */}
+      <Box sx={{
+        p: 3,
+        bgcolor: 'background.paper',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        borderBottom: '1px solid #eee'
       }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-          <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
-            מצלם: {currentRoomName}
-          </Typography>
-          <Typography variant="body2" sx={{ opacity: 0.8, fontWeight: 'bold' }}>
-            {currentRoomIndex + 1} / {requiredRooms.length}
-          </Typography>
+       
+        {/* סרגל התקדמות עגול עם מספר התמונה בתוכו */}
+        <Box sx={{ position: 'relative', display: 'inline-flex', mb: 2 }}>
+          <CircularProgress
+            variant="determinate"
+            value={progressPercentage}
+            size={80}
+            thickness={4}
+            sx={{ color: PROJECT_PINK }}
+          />
+          <Box
+            sx={{
+              top: 0, left: 0, bottom: 0, right: 0,
+              position: 'absolute',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Typography variant="h6" component="div" color="text.primary" sx={{ fontWeight: 'bold' }}>
+              {currentRoomIndex + 1}/{requiredRooms.length}
+            </Typography>
+          </Box>
         </Box>
-        
-        <LinearProgress 
-          variant="determinate" 
-          value={progressPercentage} 
-          sx={{ 
-            height: 8, 
-            borderRadius: 4, 
-            mb: 2, 
-            bgcolor: 'rgba(255,255,255,0.2)', 
-            '& .MuiLinearProgress-bar': { bgcolor: '#ff325c' } 
-          }} 
-        />
-        
-        <Box sx={{ 
-          display: 'flex', 
-          alignItems: 'flex-start', 
-          gap: 1.5, 
-          bgcolor: 'rgba(255,255,255,0.1)', 
-          p: 1.5, 
-          borderRadius: 3 
+
+        <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 1, color: 'text.primary' }}>
+           {currentRoomName}
+        </Typography>
+       
+        <Box sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          bgcolor: 'rgba(255, 50, 92, 0.05)',
+          p: 1.5,
+          borderRadius: 3,
+          maxWidth: '500px'
         }}>
-          <InfoIcon sx={{ color: '#ffc107', mt: 0.5 }} />
-          <Typography variant="body1" sx={{ lineHeight: 1.4, fontSize: { xs: '1rem', md: '1.1rem' } }}>
+          <InfoIcon sx={{ color: PROJECT_PINK, fontSize: 20 }} />
+          <Typography variant="body2" sx={{ textAlign: 'center', color: 'text.secondary', fontWeight: 500 }}>
             {ROOM_INSTRUCTIONS[currentRoomName]}
           </Typography>
         </Box>
       </Box>
 
-      {/* אזור המצלמה - עכשיו רספונסיבי לחלוטין! */}
+      {/* אזור המצלמה */}
       <Box sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', p: 2 }}>
-        
+       
         {errorMessage && (
           <Alert severity="error" sx={{ width: '100%', maxWidth: '700px', mb: 2 }}>
             {errorMessage}
@@ -181,74 +189,67 @@ export const StoryCamera: React.FC<StoryCameraProps> = ({ caseId, requiredRooms,
 
         {isUploading ? (
           <Box sx={{ textAlign: 'center' }}>
-            <CircularProgress color="secondary" size={60} thickness={4} />
+            <CircularProgress sx={{ color: PROJECT_PINK }} size={60} thickness={4} />
             <Typography variant="h6" sx={{ mt: 3, color: 'text.primary', fontWeight: 'bold' }}>
               ה-AI סורק את ה{currentRoomName}...
             </Typography>
           </Box>
-        ) : !capturedImage ? (
-          <Paper elevation={4} sx={{ 
-            overflow: 'hidden', 
-            borderRadius: 4, 
-            width: '100%', 
-            // הנה קסם הרספונסיביות: מתרחב עד 700 פיקסלים במסך מחשב
-            maxWidth: { xs: '100%', sm: '500px', md: '700px' }, 
-            bgcolor: 'black' 
-          }}>
-            <Webcam
-              audio={false}
-              ref={webcamRef}
-              screenshotFormat="image/jpeg"
-              videoConstraints={{ facingMode: "environment" }}
-              style={{ width: '100%', height: 'auto', display: 'block' }}
-            />
-          </Paper>
         ) : (
-          <Paper elevation={4} sx={{ 
-            overflow: 'hidden', 
-            borderRadius: 4, 
-            width: '100%', 
-            maxWidth: { xs: '100%', sm: '500px', md: '700px' } 
+          <Paper elevation={0} sx={{
+            overflow: 'hidden',
+            borderRadius: 6,
+            width: '100%',
+            maxWidth: { xs: '100%', sm: '500px', md: '700px' },
+            bgcolor: 'black',
+            border: `2px solid ${PROJECT_PINK}15` // מסגרת ורדרדה עדינה מאוד
           }}>
-            <img src={capturedImage} alt="תצוגה מקדימה" style={{ width: '100%', height: 'auto', display: 'block' }} />
+            {!capturedImage ? (
+              <Webcam
+                audio={false}
+                ref={webcamRef}
+                screenshotFormat="image/jpeg"
+                videoConstraints={{ facingMode: "environment" }}
+                style={{ width: '100%', height: 'auto', display: 'block' }}
+              />
+            ) : (
+              <img src={capturedImage} alt="תצוגה מקדימה" style={{ width: '100%', height: 'auto', display: 'block' }} />
+            )}
           </Paper>
         )}
       </Box>
 
-      {/* אזור הכפתורים */}
+      {/* אזור הכפתורים - צבע ורוד דומיננטי */}
       {!isUploading && (
-        <Box sx={{ 
-          p: 3, 
-          bgcolor: 'background.paper', 
-          display: 'flex', 
-          flexDirection: 'column', 
-          alignItems: 'center', 
-          gap: 2, 
-          borderTop: '1px solid #eee' 
+        <Box sx={{
+          p: 3,
+          bgcolor: 'background.paper',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: 2,
+          borderTop: '1px solid #eee'
         }}>
-          
+         
           {!capturedImage ? (
             <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
-              <Button 
-                variant="contained" 
-                color="primary" 
+              <Button
+                variant="contained"
                 onClick={capture}
-                sx={buttonStyle}
+                sx={{ ...buttonStyle, bgcolor: PROJECT_PINK, '&:hover': { bgcolor: PROJECT_PINK, opacity: 0.9 } }}
                 startIcon={<PhotoCameraIcon />}
               >
                 צלם תמונה
               </Button>
-              
-              <Button 
-                variant="outlined" 
-                color="primary" 
+             
+              <Button
+                variant="outlined"
                 onClick={() => fileInputRef.current?.click()}
-                sx={buttonStyle}
+                sx={{ ...buttonStyle, color: PROJECT_PINK, borderColor: PROJECT_PINK, '&:hover': { borderColor: PROJECT_PINK, bgcolor: 'rgba(255, 50, 92, 0.04)' } }}
                 startIcon={<PhotoLibraryIcon />}
               >
                 העלה מהגלריה
               </Button>
-              
+             
               <input
                 type="file"
                 accept="image/*"
@@ -258,24 +259,22 @@ export const StoryCamera: React.FC<StoryCameraProps> = ({ caseId, requiredRooms,
               />
             </Box>
           ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', maxWidth: { xs: '100%', sm: '400px' } }}>
-              <Button 
-                variant="contained" 
-                color="primary" 
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%', maxWidth: '400px' }}>
+              <Button
+                variant="contained"
                 onClick={handleApproveAndUpload}
-                sx={buttonStyle}
+                sx={{ ...buttonStyle, bgcolor: PROJECT_PINK, '&:hover': { bgcolor: PROJECT_PINK, opacity: 0.9 } }}
                 startIcon={<CheckCircleIcon />}
               >
                 נראה מעולה, המשך!
               </Button>
-              <Button 
-                variant="outlined" 
-                color="secondary" 
+              <Button
+                variant="text"
                 onClick={retake}
-                sx={buttonStyle}
+                sx={{ ...buttonStyle, color: 'text.secondary' }}
                 startIcon={<ReplayIcon />}
               >
-                צילמתי בטעות, נסה שוב
+                נסה שוב
               </Button>
             </Box>
           )}

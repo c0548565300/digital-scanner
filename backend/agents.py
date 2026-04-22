@@ -1,21 +1,35 @@
 import os
+import json
+from PIL import Image
+from pydantic import ValidationError
+
 from llama_index.core import Settings, PromptTemplate
-from llama_index.llms.openai import OpenAI
 from llama_index.core.workflow import Workflow, StartEvent, StopEvent, step
-from llama_index.core.schema import ImageDocument
+
+# ה-SDK הרשמי של ג'מיני לעבודה עם תמונות!
+from google import genai
+from google.genai import types
+
+# ה-LLM הישן של LlamaIndex - נשאיר אותו רק בשביל החתם (שקורא טקסט)
+from llama_index.llms.google_genai import GoogleGenAI
+
 from schemas import SurveyAnalysisResult, UnderwritingDecision, ImageAnalyzedEvent
 from prompts import INSTRUCTIONS_MAP, get_vision_prompt, get_underwriter_prompt
 from dotenv import load_dotenv
 
 load_dotenv()
 
-llm = OpenAI(
-    model="gpt-4o",
-    api_key=os.getenv("OPENAI_API_KEY"),
-    api_base="https://proxy.aiwall.org", 
+# אתחול הלקוח הרשמי של ג'מיני
+gemini_client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+
+# אתחול הלקוח של LlamaIndex עבור החתם המסכם
+llm_text = GoogleGenAI(
+    model="gemini-2.5-flash",
+    api_key=os.getenv("GEMINI_API_KEY"),
     max_tokens=4096
-)   
-Settings.llm = llm
+)  
+Settings.llm = llm_text
+
 
 class SingleImageAnalyzerWorkflow(Workflow):
     @step
@@ -28,18 +42,43 @@ class SingleImageAnalyzerWorkflow(Workflow):
         category_instructions = INSTRUCTIONS_MAP.get(category, default_instruction)
 
         dynamic_prompt = get_vision_prompt(category, survey_data, category_instructions)
-        prompt_template = PromptTemplate(dynamic_prompt)
-        image_doc = ImageDocument(image_path=image_path)
         
-        response = await llm.astructured_predict(
-            SurveyAnalysisResult, 
-            prompt_template, 
-            image_documents=[image_doc]
-        )
-        
-        final_event = ImageAnalyzedEvent(image_category=category, analysis_result=response)
-        return StopEvent(result=final_event)
+        try:
+            # פותחים את התמונה הפיזית!
+            img = Image.open(image_path)
+            
+            # שולחים את התמונה והטקסט ישירות לג'מיני
+            response = gemini_client.models.generate_content(
+                model='gemini-2.5-flash',
+                contents=[img, dynamic_prompt],
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=SurveyAnalysisResult, # כופה עליו להחזיר JSON במבנה שלך
+                    temperature=0.1 # טמפרטורה נמוכה שלא ימציא דברים
+                ),
+            )
+            
+            # ממירים את התשובה לאובייקט Pydantic
+            parsed_result = SurveyAnalysisResult.model_validate_json(response.text)
+            
+            final_event = ImageAnalyzedEvent(image_category=category, analysis_result=parsed_result)
+            return StopEvent(result=final_event)
+            
+        except Exception as e:
+            print(f"Error in Vision Agent: {str(e)}")
+            # במקרה של שגיאה, נחזיר אובייקט ריק כדי שהשרת לא יקרוס
+            fallback_result = SurveyAnalysisResult(
+                is_image_clear=False,
+                traffic_light_status="red",
+                visual_anchors=[],
+                property_gaps=[],
+                risk_alerts=[],
+                summary=f"שגיאה בניתוח התמונה: {str(e)}"
+            )
+            final_event = ImageAnalyzedEvent(image_category=category, analysis_result=fallback_result)
+            return StopEvent(result=final_event)
     
+
 class UnderwriterWorkflow(Workflow):
     @step
     async def evaluate_case(self, ev: StartEvent) -> StopEvent:
@@ -68,6 +107,8 @@ class UnderwriterWorkflow(Workflow):
 
         prompt_str = get_underwriter_prompt(customer_payload, formatted_report)
         prompt_template = PromptTemplate(prompt_str)
-        response = await llm.astructured_predict(UnderwritingDecision, prompt_template)
+        
+        # החתם עובד רק עם טקסט, אז LlamaIndex סבבה פה
+        response = await llm_text.astructured_predict(UnderwritingDecision, prompt_template)
         
         return StopEvent(result=response)
